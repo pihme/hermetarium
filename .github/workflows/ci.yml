@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
       - run: bash .github/scripts/load-nix-env.sh ./nix/reference-env
 
       - name: Allow KVM
@@ -128,7 +128,7 @@ jobs:
       HERMETARIUM_XAI_API_KEY: ${{ secrets.HERMETARIUM_XAI_API_KEY }}
     steps:
       - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
       - run: bash .github/scripts/load-nix-env.sh ./nix/reference-env
       - name: Allow KVM
         run: |
@@ -169,7 +169,7 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: true
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
       - run: bash .github/scripts/load-nix-env.sh ./nix/reference-env
       - name: Tag and attach linux-amd64 binaries
         env:
