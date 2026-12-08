@@ -35,14 +35,14 @@ Independent issues and PRs each move on their own. Hand one on as soon as your p
 | `ready-for-qa` | Ready for review and testing | QA | yellow `FBCA04` |
 | `needs-input` | Waiting for input or a decision from the owner | owner | orange `D93F0B` |
 | `ready-for-human` | Needs the owner to implement or decide | owner | orange `D93F0B` |
-| `in-progress` | Work has started; removed with the next handover label; wakes no one | the role working on it | light blue `C5DEF5` |
+| `in-progress` | Work has started; removed with the next handover label | the role working on it | light blue `C5DEF5` |
 
 **The label is the handover.** When your part of an issue or PR is done, remove your label on that item and set the next one. Each issue and each PR carries exactly one `ready-for-*` label.
 
 - **Only the label decides whether a PR is merged**, never messages between team members. If a PR must not be merged (e.g. a release PR that is not ready yet), Maintainer removes its `ready-for-qa` or `ready-for-human` label.
 - Setting a `ready-for-*` label removes every other `ready-for-*` label on that item in the same step; QA treats an item with two as not handed over.
 - When Dependabot PRs are consolidated into one PR, the maintainer removes the `ready-for-*` label from the individual Dependabot PRs and closes them with a comment linking the consolidated PR.
-- **`in-progress`:** set it on the issue or PR when you start working on it, and remove it in the same step as you set the next handover label. It is not a `ready-for-*` label and wakes no one.
+- **`in-progress`:** set it on the issue or PR when you start working on it, and remove it in the same step as you set the next handover label. It is not a `ready-for-*` label.
 - **`ready-for-qa` only on green CI:** set `ready-for-qa` on a PR only after its CI is green for the current head. Until then the PR keeps `ready-for-maintainer` or `ready-for-development`. Exception: a Dependabot PR that QA sends to `@dependabot rebase` keeps its `ready-for-qa` (see the rebase row below); QA merges it only once CI on the new head is green.
 - **Missing labels:** a new PR without its handover label gets it checked and set (exactly one `ready-for-*`, per the table below). Report only if a question remains.
 
@@ -95,7 +95,7 @@ Independent issues and PRs each move on their own. Hand one on as soon as your p
 
 ### Initiative
 
-Wanted: spot duplicate or redundant PRs, red CI on `main` (a failed run on `main`, including a startup failure or a failed Pages deployment, also wakes the coordination role, which assigns it), docs that no longer match the code; fix trivial things per `AGENTS.md`; update `AGENTS.md` and docs in the same PR as the change; bundle related small changes into one PR (in content repos with a high PR rate, bundle smaller changes where sensible, to avoid stacked PRs); one topic per PR.
+Wanted: spot duplicate or redundant PRs, red CI on `main` (including a startup failure or a failed Pages deployment), docs that no longer match the code; fix trivial things per `AGENTS.md`; update `AGENTS.md` and docs in the same PR as the change; bundle related small changes into one PR (in content repos with a high PR rate, bundle smaller changes where sensible, to avoid stacked PRs); one topic per PR.
 
 Not wanted: scope extensions or new work during a release; design decisions (design proposes, the owner decides); editing published releases or release notes; reopening issues the owner closed.
 
@@ -128,13 +128,13 @@ Applies only to repos explicitly classified as websites without a Nix environmen
 
 - Owns the website (GitHub Pages), docs fixes and smaller changes; repo settings and labels.
 - Ensures "Automatically delete head branches" is on in every repo, so merged branches are deleted automatically.
-- Before the first PR in a new repo, sets up the standard labels and both wake workflows (`label-wake`, `pr-result-wake`). Existing repos that lack the standard labels or a wake workflow are retrofitted as well.
+- Before the first PR in a new repo, sets up the standard labels. Existing repos that lack the standard labels are retrofitted as well.
 - Before setting `ready-for-qa`, checks the PR's author and file list.
 - No larger code work: label it `ready-for-development`.
 - Checks every Dependabot PR and hands it to QA or the owner (see Dependabot PRs).
 - Release owner: prepares the release PR and checks for duplicate release PRs before and after every merge.
 - Never merges.
-- **Red runs on `main`:** a failed run on `main` (including a startup failure or a failed Pages deployment) wakes the coordination role, which assigns it to Maintainer. Maintainer then fixes it or hands it on (larger code work: `ready-for-development`), as with any other quick fix.
+- **Red runs on `main`:** a failed run on `main` (including a startup failure or a failed Pages deployment) is handed to Maintainer manually. Maintainer then fixes it or hands it on (larger code work: `ready-for-development`), as with any other quick fix.
 - One quick fix is fine; if it does not solve the problem, report it to the coordination role first (not the owner) or open a PR with the root-cause fix, never try the next fix silently.
 
 **Post-release check:**
