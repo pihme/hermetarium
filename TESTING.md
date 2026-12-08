@@ -73,7 +73,7 @@ In-process. No Docker habitat.
 | `TestExt4Regular` | A root file is accepted only when it is a regular file with ext4 magic `0xEF53` at offset `0x438`. A directory, a symlink, a missing path, and a non-ext4 file are rejected. The check does not change an accepted file. |
 | `TestCreateRejectsDataDisk` | `create --data` and `create --data-size` exit 2 on both walls, create no file, and say the strong wall has no data disk. |
 | `TestVersionCommand` | `version` exits 0 and prints `supervisor.Version`. |
-| `TestAlpineImageFromDockerfile` | `AlpineImage` is `alpine:3.24`, the same tag parsed from the build image Dockerfile (`supervisor/build-image/Dockerfile`). |
+| `TestAlpineImageFromDockerfile` | `AlpineImage` is the tag on the `FROM` line of the build image Dockerfile (`supervisor/build-image/Dockerfile`), read from disk, and has the shape `alpine:<major>.<minor>`. The version is not pinned, so a Dependabot bump does not break the test. |
 | `TestSquidDockerfile` | `SquidImage` is `hermetarium-squid:local`. The embedded Dockerfile starts `FROM ubuntu/squid:` and installs `squid-openssl`, and it requires `/usr/lib/squid/security_file_certgen`. |
 | `TestEnsureNetToolsStamp` | An existing nettools image is rebuilt when the Dockerfile stamp differs. A failed build restores the previous stamp, or removes it when there was none. A matching stamp skips the build. |
 | `TestGateHasNoAnonymousVolumes` | Needs Docker. The gate mounts tmpfs on `/var/log/squid` and `/var/spool/squid`, so it has no anonymous volumes. `DestroyWeak` and `DestroyStrong` remove the gate container. |
