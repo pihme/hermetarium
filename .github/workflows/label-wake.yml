@@ -8,7 +8,7 @@ name: label-wake
 on:
   issues:
     types: [labeled]
-  pull_request_target:   # also fires for PRs from forks; no code is checked out
+  pull_request:          # fork PRs get no secrets here; the step skips when WAKE_URL/WAKE_KEY are empty
     types: [labeled]
 
 permissions:
