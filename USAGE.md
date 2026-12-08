@@ -256,8 +256,9 @@ FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
 	ca-certificates curl bash iproute2 iptables procps git \
 	&& rm -rf /var/lib/apt/lists/*
-RUN curl -fsSL https://claude.ai/install.sh | bash \
-	&& ln -sf /root/.local/bin/claude /usr/local/bin/claude
+RUN bash -o pipefail -c 'curl -fsSL https://claude.ai/install.sh | bash' \
+	&& ln -sf /root/.local/bin/claude /usr/local/bin/claude \
+	&& /usr/local/bin/claude --version
 WORKDIR /work
 COPY porter /usr/local/bin/porter
 COPY settings.json /root/.claude/settings.json
