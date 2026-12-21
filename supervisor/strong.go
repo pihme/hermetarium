@@ -282,39 +282,7 @@ func CreateStrong(root, id string, opts CreateOpts) (_ *StrongInstance, err erro
 		return nil, err
 	}
 
-	fcArgs := []string{
-		"run", "-d", "--name", fcContainer,
-		"--device", "/dev/kvm",
-		"--device", "/dev/net/tun",
-		"--cap-add", "NET_ADMIN",
-		// /proc/sys is read-only in this container. default/ is copied onto
-		// tap0 when it appears, and the kernel uses max(all, interface).
-		"--sysctl", "net.ipv4.ip_forward=1",
-		"--sysctl", "net.ipv4.conf.all.rp_filter=0",
-		"--sysctl", "net.ipv4.conf.default.rp_filter=0",
-		"--entrypoint", "sh",
-	}
-	fcArgs = append(fcArgs, inboundPublish(opts.NoInbound)...)
-	// The entrypoint accepts tcp/18081 from the bridge gateway unless
-	// this is set. The gate file is copied unchanged and may still listen there.
-	fcArgs = append(fcArgs, "-e", "GATE_IP="+plan.Gate, "-e", "GUEST_IP="+plan.Guest, "-e", "GATE_CIDR="+plan.CIDR, "-e", "GATE_PREFIX="+strconv.Itoa(plan.Prefix))
-	if https {
-		fcArgs = append(fcArgs, "-e", "GATE_HTTPS=1", "-e", "GATE_CA_PORT="+strconv.Itoa(GateCAPort))
-	}
-	if opts.NoInbound {
-		fcArgs = append(fcArgs, "-e", "NO_INBOUND=1")
-	}
-	fcArgs = append(fcArgs,
-		"-v", firecracker+":/opt/firecracker:ro",
-		"-v", kernel+":/opt/vmlinux.bin:ro",
-		"-v", strongRootfsVolume(dir),
-	)
-	fcArgs = append(fcArgs,
-		"-v", entrypoint+":/entrypoint.sh:ro",
-		"-v", dir+":/log",
-	)
-	fcArgs = append(fcArgs, TestLabelArgs(opts.TestLabel)...)
-	fcArgs = append(fcArgs, NetToolsImage, "/entrypoint.sh")
+	fcArgs := strongFCArgs(fcContainer, plan, https, opts, firecracker, kernel, dir, entrypoint)
 	if _, err := Docker(30*time.Second, fcArgs...); err != nil {
 		return nil, err
 	}
@@ -392,6 +360,43 @@ func CreateStrong(root, id string, opts CreateOpts) (_ *StrongInstance, err erro
 		return nil, err
 	}
 	return inst, nil
+}
+
+func strongFCArgs(fcContainer string, plan Plan, https bool, opts CreateOpts, firecracker, kernel, dir, entrypoint string) []string {
+	args := []string{
+		"run", "-d", "--restart=no", "--name", fcContainer,
+		"--device", "/dev/kvm",
+		"--device", "/dev/net/tun",
+		"--cap-add", "NET_ADMIN",
+		// /proc/sys is read-only in this container. default/ is copied onto
+		// tap0 when it appears, and the kernel uses max(all, interface).
+		"--sysctl", "net.ipv4.ip_forward=1",
+		"--sysctl", "net.ipv4.conf.all.rp_filter=0",
+		"--sysctl", "net.ipv4.conf.default.rp_filter=0",
+		"--entrypoint", "sh",
+	}
+	args = append(args, inboundPublish(opts.NoInbound)...)
+	// The entrypoint accepts tcp/18081 from the bridge gateway unless
+	// this is set. The gate file is copied unchanged and may still listen there.
+	args = append(args, "-e", "GATE_IP="+plan.Gate, "-e", "GUEST_IP="+plan.Guest, "-e", "GATE_CIDR="+plan.CIDR, "-e", "GATE_PREFIX="+strconv.Itoa(plan.Prefix))
+	if https {
+		args = append(args, "-e", "GATE_HTTPS=1", "-e", "GATE_CA_PORT="+strconv.Itoa(GateCAPort))
+	}
+	if opts.NoInbound {
+		args = append(args, "-e", "NO_INBOUND=1")
+	}
+	args = append(args,
+		"-v", firecracker+":/opt/firecracker:ro",
+		"-v", kernel+":/opt/vmlinux.bin:ro",
+		"-v", strongRootfsVolume(dir),
+	)
+	args = append(args,
+		"-v", entrypoint+":/entrypoint.sh:ro",
+		"-v", dir+":/log",
+	)
+	args = append(args, TestLabelArgs(opts.TestLabel)...)
+	args = append(args, NetToolsImage, "/entrypoint.sh")
+	return args
 }
 
 func containerLogs(name string) string {

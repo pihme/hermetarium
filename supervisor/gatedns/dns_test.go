@@ -1258,3 +1258,53 @@ func dnsQuery(name string, typ uint16) []byte {
 	binary.BigEndian.PutUint16(tail[2:4], 1)
 	return append(b, tail[:]...)
 }
+
+func TestKeepReadyRecreatesRemovedFile(t *testing.T) {
+	ready := filepath.Join(t.TempDir(), "dns.ready")
+	if err := writeReady(ready); err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		keepReady(ready, 20*time.Millisecond, stop)
+	}()
+	t.Cleanup(func() {
+		select {
+		case <-stop:
+		default:
+			close(stop)
+		}
+		<-done
+	})
+
+	waitReady := func() {
+		t.Helper()
+		deadline := time.Now().Add(time.Second)
+		for time.Now().Before(deadline) {
+			if _, err := os.Stat(ready); err == nil {
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		t.Fatalf("%s was not recreated within 1s", ready)
+	}
+
+	for i := range 2 {
+		if err := os.Remove(ready); err != nil {
+			t.Fatalf("remove #%d: %v", i+1, err)
+		}
+		waitReady()
+	}
+
+	close(stop)
+	<-done
+	if err := os.Remove(ready); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(60 * time.Millisecond)
+	if _, err := os.Stat(ready); !os.IsNotExist(err) {
+		t.Fatalf("ready file recreated after stop: %v", err)
+	}
+}
