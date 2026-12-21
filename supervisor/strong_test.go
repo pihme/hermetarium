@@ -90,3 +90,101 @@ func TestFcScriptsDirExtractsWithoutTree(t *testing.T) {
 		t.Fatalf("extract wrote into tree path: %v", err)
 	}
 }
+
+func assertDockerRunRestartNo(t *testing.T, args []string, image string) {
+	t.Helper()
+	if len(args) < 2 || args[0] != "run" {
+		t.Fatalf("expected docker run args, got %v", args)
+	}
+	restartIdx, imageIdx := -1, -1
+	for i, a := range args {
+		if a == "--restart=no" && restartIdx == -1 {
+			restartIdx = i
+		}
+		if a == image && imageIdx == -1 {
+			imageIdx = i
+		}
+	}
+	if restartIdx == -1 {
+		t.Fatalf("missing --restart=no in docker args: %v", args)
+	}
+	if imageIdx == -1 {
+		t.Fatalf("missing image %q in docker args: %v", image, args)
+	}
+	if restartIdx > imageIdx {
+		t.Fatalf("--restart=no appears after image %q in docker args: %v", image, args)
+	}
+}
+
+func TestStrongContainersRestartNo(t *testing.T) {
+	t.Run("fc", func(t *testing.T) {
+		dir := t.TempDir()
+		args := strongFCArgs(
+			ContainerName("abc", "fc"),
+			StrongPlan(),
+			false,
+			CreateOpts{},
+			"/cache/firecracker",
+			"/cache/vmlinux",
+			dir,
+			"/cache/entrypoint.sh",
+		)
+		assertDockerRunRestartNo(t, args, NetToolsImage)
+	})
+
+	t.Run("gate", func(t *testing.T) {
+		root := t.TempDir()
+		logDir := filepath.Join(VarDir(root), "abc")
+		if err := os.MkdirAll(logDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		stampDir := filepath.Join(CacheDir(root), "squid-build")
+		if err := os.MkdirAll(stampDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(stampDir, "Dockerfile"), []byte(squidDockerfile), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var runArgs []string
+		stubDocker(t, func(_ time.Duration, args ...string) (string, error) {
+			if len(args) > 0 && args[0] == "run" {
+				runArgs = append([]string(nil), args...)
+			}
+			return "", nil
+		})
+		err := runSquid(root, ContainerName("abc", "gate"), logDir, "", []string{"--network", "container:" + ContainerName("abc", "fc")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertDockerRunRestartNo(t, runArgs, SquidImage)
+	})
+
+	t.Run("dns", func(t *testing.T) {
+		root := t.TempDir()
+		logDir := filepath.Join(VarDir(root), "abc")
+		if err := os.MkdirAll(logDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		var runArgs []string
+		stubDocker(t, func(_ time.Duration, args ...string) (string, error) {
+			if len(args) == 0 {
+				return "", nil
+			}
+			switch args[0] {
+			case "exec":
+				return "nameserver 127.0.0.11\n", nil
+			case "run":
+				runArgs = append([]string(nil), args...)
+				return "", nil
+			case "inspect":
+				return "true\n", nil
+			}
+			return "", nil
+		})
+		err := startGateDNS(root, "abc", ContainerName("abc", "fc"), ContainerName("abc", "gate"), StrongPlan().Gate, "", []byte("http_access deny all\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		assertDockerRunRestartNo(t, runArgs, AlpineImage)
+	})
+}

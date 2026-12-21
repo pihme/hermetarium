@@ -41,6 +41,9 @@ const (
 	udpAnswerMax = 512
 	// One habitat TCP read. Past this the connection is closed.
 	tcpDeadline = 5 * time.Second
+	// Refresh /log/dns.ready while serving so an external removal does not
+	// leave the strong-wall entrypoint waiting for a live resolver.
+	readyRefreshInterval = 2 * time.Second
 )
 
 // reopenLog is the open of a fresh dns.jsonl after rotation. Tests fail it.
@@ -94,12 +97,37 @@ func main() {
 	}
 	defer tcp.Close()
 	// The strong wall waits for this before it starts the guest.
-	if err := os.WriteFile("/log/dns.ready", nil, 0o644); err != nil {
+	if err := writeReady("/log/dns.ready"); err != nil {
 		fmt.Fprintln(os.Stderr, "gatedns:", err)
 		os.Exit(1)
 	}
+	stopReady := make(chan struct{})
+	defer close(stopReady)
+	go keepReady("/log/dns.ready", readyRefreshInterval, stopReady)
 	go g.serveTCP(tcp)
 	g.serveUDP(udp)
+}
+
+func writeReady(path string) error {
+	return os.WriteFile(path, nil, 0o644)
+}
+
+// keepReady ensures the readiness marker stays present while gatedns is
+// serving. If it is removed externally, it is recreated on the next tick.
+func keepReady(path string, interval time.Duration, stop <-chan struct{}) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+			if _, err := os.Stat(path); err == nil {
+				continue
+			}
+			_ = writeReady(path)
+		}
+	}
 }
 
 func (g *gateDNS) serveUDP(udp net.PacketConn) {

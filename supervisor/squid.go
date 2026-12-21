@@ -174,7 +174,7 @@ func runSquid(root, name, logDir, label string, extra []string) error {
 	if err := EnsureSquid(root); err != nil {
 		return err
 	}
-	args := []string{"run", "-d", "--name", name}
+	args := []string{"run", "-d", "--restart=no", "--name", name}
 	args = append(args, extra...)
 	args = append(args, TestLabelArgs(label)...)
 	args = append(args,

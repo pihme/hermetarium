@@ -35,6 +35,14 @@ A name made before the current naming uses `htm-fc-<id>`, `htm-gate-<id>`, and `
 
 **Stop: the reverse.** Stop the dependent containers before the network namespace owner, so nothing is left pointing at a namespace that is gone.
 
+## No automatic restart policy
+
+Strong-wall containers (`htm-<id>-fc`, `htm-<id>-gate`, `htm-<id>-dns`) are created with `--restart=no` and **must not** be given an external Docker restart policy (such as `unless-stopped` or `always`).
+
+Docker restarts containers independently without preserving start order. If `htm-<id>-fc` restarts on its own, Docker creates a new network namespace for it and leaves `htm-<id>-gate` and `htm-<id>-dns` attached to the stale namespace (while a stale `squid.pid` also prevents Squid from starting cleanly).
+
+After a host reboot or an `htm-<id>-fc` exit, recover the habitat with the ordered restart recipe below (`fc` -> `gate` -> `dns`, removing `squid.pid` first).
+
 ## The recipe
 
 1. Stop the gate and DNS, then the Firecracker container.
@@ -100,7 +108,7 @@ The change is the same cold change, but the scope is just the gate:
 5. Create a new gate that joins the running Firecracker container's network namespace, the same way `create` does:
 
    ```bash
-   docker run -d --name htm-<id>-gate \
+   docker run -d --restart=no --name htm-<id>-gate \
      --network container:htm-<id>-fc \
      --tmpfs /var/log/squid \
      --tmpfs /var/spool/squid \

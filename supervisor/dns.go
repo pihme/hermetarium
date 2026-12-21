@@ -63,7 +63,7 @@ func startGateDNS(root, id, netns, gateContainer, gateIP, label string, conf []b
 		return err
 	}
 	name := ContainerName(id, "dns")
-	args := []string{"run", "-d", "--name", name,
+	args := []string{"run", "-d", "--restart=no", "--name", name,
 		"--network", "container:" + netns,
 		"-v", dir + ":/log",
 		"-v", bin + ":/gatedns:ro",
