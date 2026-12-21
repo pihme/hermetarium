@@ -7,7 +7,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 	&& rm -rf /var/lib/apt/lists/*
 # Current OpenCode 2, not a pinned release. The binary updates itself.
 # The public model list stays off for this check.
-RUN curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path \
+# pipefail: without it a failed curl leaves bash with empty input and exit 0 (#248).
+RUN bash -o pipefail -c 'curl -fsSL https://opencode.ai/v2/install | bash -s -- --no-modify-path' \
 	&& ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode \
 	&& OPENCODE_DISABLE_MODELS_FETCH=1 opencode --version
 # gh 2.104.0. The hash is that GitHub release asset.
