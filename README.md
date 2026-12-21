@@ -113,6 +113,7 @@ A coding assistant lives in its own folder. Each README says what it is, what th
 - [Claude Code](inhabitants/claude-code/README.md)
 - [Grok Build](inhabitants/grok-build/README.md)
 - [OpenCode](inhabitants/opencode/README.md)
+- [Pi](inhabitants/pi/README.md)
 
 The shared shape of the gate is in the [inhabitants README](inhabitants/README.md). The image holds a stand-in key so the program will start. Your real key stays in `squid.conf`.
 
@@ -149,11 +150,11 @@ The **supervisor** (`supervisor/`) is the `hermetarium` command. It picks the wa
 
 **The log.** `hermetarium logs YOUR_ID` reads Squid's access log and writes `var/<id>/io.jsonl`. A line has the time, the direction (`in` or `out`), the protocol, the destination, the port, the method, the path when the address has one, whether it was allowed, and the size. DNS queries are in that log too: the name, the type, and the result. A TCP query is forwarded on TCP. A truncated UDP answer is fetched again on TCP, and stays truncated for a UDP client when the TCP message is larger than 512 octets. At most 32 DNS queries are in flight. They are written to `dns.jsonl`, capped at 1 MiB, with the previous file kept as `dns.jsonl.1`. A file already over that cap when gate DNS starts is rotated, not discarded, and `logs` reads both files. Message bodies stay out of the log.
 
-**Porter** (`porter/`) is a small program inside the inhabitant image. It listens on port 8080, which is where `url` delivers your question. Each POST is one turn. A later POST continues the same conversation for Claude Code, Grok Build, and OpenCode. You can skip porter and answer on 8080 yourself. The echo image does that.
+**Porter** (`porter/`) is a small program inside the inhabitant image. It listens on port 8080, which is where `url` delivers your question. Each POST is one turn. A later POST continues the same conversation for Claude Code, Grok Build, OpenCode, and Pi. You can skip porter and answer on 8080 yourself. The echo image does that.
 
-**Inhabitants** (`inhabitants/`) are Claude Code, Grok Build, and OpenCode. OpenCode is optional. They run as root. Inside the box they may run commands and edit files without stopping to ask. The wall is outside the image.
+**Inhabitants** (`inhabitants/`) are Claude Code, Grok Build, OpenCode, and Pi. OpenCode and Pi are optional. They run as root. Inside the box they may run commands and edit files without stopping to ask. The wall is outside the image.
 
-[Fregoli](https://github.com/pihme/fregoli) is one program from outside this repo that can live in a habitat. Its image already answers on port 8080. It currently listens only on `127.0.0.1` inside the container, so the gate cannot reach it until [fregoli#1](https://github.com/pihme/fregoli/issues/1) is fixed.
+[Fregoli](https://github.com/pihme/fregoli) is one program from outside this repo that can live in a habitat. Its image answers on port 8080 and listens on all interfaces (`0.0.0.0`) when `FREGOLI_HOST` is set, so the gate can reach it. The setup that runs Fregoli in a habitat is [#210](https://github.com/pihme/hermetarium/issues/210).
 
 `examples/` is for tests. `examples/echo/` repeats what you send. `examples/agentd/` is a small stand-in that talks to a pretend model, so the tests can check the walls, the key, and root without a live model. The pretend model is `tests/vendormock/`. `make test` uses those. `make test-live` talks to a real model.
 
@@ -161,11 +162,11 @@ The **supervisor** (`supervisor/`) is the `hermetarium` command. It picks the wa
 
 - `supervisor/` — the `hermetarium` program
 - `firecracker-scripts/` — the Firecracker scripts, packed inside the binary
-- `porter/` — the small program that carries a question to Claude, Grok, or OpenCode
-- `inhabitants/` — Claude Code, Grok Build, and OpenCode, plus the shared gate README
+- `porter/` — the small program that carries a question to Claude, Grok, OpenCode, or Pi
+- `inhabitants/` — Claude Code, Grok Build, OpenCode, and Pi, plus the shared gate README
 - `examples/` — echo, and the agentd stand-in
 - `tests/` — the suite, the pretend model, and the probe
-- `omakase/` — host backup of one habitat's root file and logs, and `omakase/opencode-tui/`, OpenCode on the strong wall
+- `omakase/` — host backup of one habitat's root file and logs, `omakase/opencode-tui/`, OpenCode on the strong wall, and `omakase/pi-tui/`, Pi on the strong wall
 - `docs/images/` — pictures for this page and the website
 - `var/<id>/` — one habitat's files, under `HERMETARIUM_ROOT`, this checkout, or `~/.local/share/hermetarium`
 - [GLOSSARY.md](GLOSSARY.md) — the words for a habitat and the parts around it
