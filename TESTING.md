@@ -218,8 +218,6 @@ OpenCode and Pi are optional. They do not replace echo or agentd. Their gate fil
 
 `tests/pi-tui`.
 
-`TestPiTUIFiles`. No Docker. The Pi setup README names `inhabitants/pi`, `--image pi`, the strong wall, `--no-inbound`, Porter, `htm-<id>-fc`, and `htm-<id>-gate`. It does not call the inhabitant an assistant. `omakase/pi-tui/` has no Dockerfile. The Pi Dockerfile installs `@earendil-works/pi-coding-agent@1.6.0` and `@earendil-works/pi-durable@1.6.0` (pinned) on a `node:22-bookworm-slim` base, and pins `gh` 2.104.0. It installs `git`, `rg`, `tmux`, `openssh-server`, `build-essential`, `docker.io`, `nano`, `bash-completion`, and `tini` as PID 1 (a subreaper). The image has `file-trigger.ts` (the wake extension), `models.json`, a login profile with placeholder keys, and a `dockerd` config that leaves iptables off. The `omakase/pi-tui/squid.conf` body is identical to `omakase/opencode-tui/squid.conf` except the header comment.
-
 `TestFileTriggerWake`. Needs Node (`--experimental-strip-types`); skips if Node is not on PATH. It drives `inhabitants/pi/file-trigger.ts` with a fake Pi API and asserts that dropping a trigger file wakes exactly once per distinct event: one write fires one `sendMessage`, a duplicate write is deduped, a replaced file is still caught by the polling fallback, and `session_shutdown` stops further wakes.
 
 ## `make test-live`

@@ -166,7 +166,7 @@ The **supervisor** (`supervisor/`) is the `hermetarium` command. It picks the wa
 - `inhabitants/` — Claude Code, Grok Build, OpenCode, and Pi, plus the shared gate README
 - `examples/` — echo, and the agentd stand-in
 - `tests/` — the suite, the pretend model, and the probe
-- `omakase/` — host backup of one habitat's root file and logs, `omakase/opencode-tui/`, OpenCode on the strong wall, and `omakase/pi-tui/`, Pi on the strong wall
+- `omakase/` — host backup of one habitat's root file and logs, and `omakase/opencode-tui/`, OpenCode on the strong wall
 - `docs/images/` — pictures for this page and the website
 - `var/<id>/` — one habitat's files, under `HERMETARIUM_ROOT`, this checkout, or `~/.local/share/hermetarium`
 - [GLOSSARY.md](GLOSSARY.md) — the words for a habitat and the parts around it
