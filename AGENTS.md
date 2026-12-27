@@ -12,7 +12,7 @@ Not a per-command sandbox. Do not implement this as DeepSeek-style `ctx.sandbox`
 
 ## How to work here
 
-- Reference environment: `nix/reference-env` (Go and GNU make) is binding for build and test. Run `nix develop ./nix/reference-env -c make test`. `flake.lock` is committed; Dependabot updates it as `fix(deps):`, which cuts a patch release of hermetarium and porter: CI builds both release binaries inside `nix/reference-env` with its Go toolchain, so the Nix lock is a release input. KVM for the strong-wall tests is a host device, not part of this shell.
+- Reference environment: `nix/reference-env` (Go and GNU make) is binding for build and test. Run `nix develop ./nix/reference-env -c make test`. `flake.lock` is committed; Dependabot updates it as `fix(deps):`, which cuts a patch release of hermetarium and porter: CI builds both release binaries inside `nix/reference-env` with its Go toolchain, so the Nix lock is a release input. KVM for the strong-wall tests is a host device, not part of this shell. `-c` takes a single executable, so use `bash -c '...'` for shell syntax.
 - Layout is **one directory per process**: `supervisor/`, `firecracker-scripts/`, plus `examples/` (stand-in loops), `inhabitants/` (official CLIs), `porter/` (HTTP adapter for those CLIs), and `tests/`. Each example/inhabitant is a pair: Dockerfile plus `squid.conf` for the wall.
 - **Supervisor is Go**: native binary, module `github.com/pihme/hermetarium`, stdlib-first, `os/exec` Docker/Firecracker/Squid. Do not import their SDKs unless exec is proven insufficient. Do not rewrite the supervisor in TypeScript, Rust, JVM, .NET, or a WASM-only runtime.
 - **Logged path is Squid**, spawned as a sibling (GPLv2 stays in Squid; do not link it). Policy is a **per-habitat ACL file**. Parked: `external_acl_type`, Envoy/xDS, OPA, replacing Squid.
@@ -43,6 +43,12 @@ Not a per-command sandbox. Do not implement this as DeepSeek-style `ctx.sandbox`
 - Squid `external_acl_type` / OPA / a different proxy
 
 Decided in SPEC.md (do not reopen): API keys must not live in the inhabitant image; they go in the host-side ACL passed to `create --acl`. Both walls boot the same OCI image.
+
+## Verify before claiming
+
+- Run the command and cite its actual output; do not infer a result from reading code. For a bug fix, check that the test fails without the fix. State explicitly what could not be verified instead of implying it passed.
+- After any push, run `git rev-list --count origin/<branch>..HEAD` and report the branch as pushed only when it prints `0`.
+- Before `git reset --hard` or `git rebase`, record `git rev-parse HEAD`, so committed work is not lost.
 
 ## Team rules
 
