@@ -26,11 +26,17 @@ Independent issues and PRs each move on their own. Hand one on as soon as your p
 
 **Branch names:** `<type>/<issue>-<keyword>`, with the Conventional Commits type and the issue number, e.g. `feat/103-render-quality`. Dependabot branches are exempt.
 
-**Before writing code:** fetch the remote (`git fetch <remote>`) and start from the repo's actual target branch. Do not assume `main`: an upstream fork or a Bespoke repo can use another branch. Check the scope against the issue body and its labels; if the scope does not fit, stop and ask instead of widening it.
+**Before writing code:** fetch the remote (`git fetch <remote>`) and start from the repo's actual target branch, in a temporary worktree outside the main checkout — one per unit of work (an issue, a Dependabot bump, a docs fix), so two agents never fight over a working tree. Do not assume `main`: an upstream fork or a Bespoke repo can use another branch. Check the scope against the issue body and its labels; if the scope does not fit, stop and ask instead of widening it.
+
+**No stacked PRs:** start each PR's branch from the repo's actual target branch and open the PR against that branch. If the work depends on an unmerged PR, wait until that PR is merged, then start from the updated target branch; do not base a branch or a PR on another PR's branch.
+
+**Creating a PR:** when a PR skill is available in your environment, use it to create the pull request.
+
+**Watching a PR:** check whether PR Monitor or a similar dedicated monitoring tool is installed. If so, use that tool instead of polling subagents, automations or shell scripts.
 
 **Before `ready-for-qa`:** review the pushed SHA, not a local working copy (e.g. `git show <sha>:<file>` or `gh pr diff <n>`). Reproduce the commands and claims independently, and flag anything that could not be verified.
 
-**After merge or close:** check that the tree is clean, remove any temporary worktree and run `git worktree prune`. Delete the merged local branch with `git branch -D`: after a squash merge its commits are not ancestors of the target branch. Leave the main checkout clean and fast-forwarded on the target branch.
+**After merge or close:** remove the temporary worktree that PR was made in (`git worktree remove <path>`, then `git worktree prune`), in the same turn the PR is merged or closed and not later, whatever the PR's kind. Check that its tree is clean first; anything there is either committed or worth stopping for, so `--force` is not the default. Delete the merged local branch with `git branch -D`: after a squash merge its commits are not ancestors of the target branch. Leave the main checkout clean and fast-forwarded on the target branch. Leftovers are how a checkout ends up parked on a merged branch, so the next change starts from the wrong base.
 
 ### Labels and handover
 
@@ -130,7 +136,7 @@ Applies only to repos explicitly classified as websites without a Nix environmen
 - Exactly one open release PR.
 - During a release no new PRs are started and Dependabot PRs stay open.
 - Versions only via the release PR or a `Release-As:` footer. Never tag, bump or edit published releases by hand.
-- **Release PRs from 1.0.0 on are approved and merged only by the owner** (the release tool's PR, e.g. `chore: release vX.Y.Z`). Neither QA nor Maintainer merges them. When the chain, CI and the release checks are clean, Maintainer always sets `ready-for-human` on the release PR (removing every other `ready-for-*` label) and informs the owner. A release PR never gets `ready-for-qa`; QA may at most check it beforehand. To hold a release PR back, Maintainer removes its label (see Labels and handover). Repos still below 1.0.0 follow this rule from their 1.0.0 release on.
+- **Release PRs from 1.0.0 on are approved and merged only by the owner** (the release tool's PR, e.g. `chore: release vX.Y.Z`). Neither QA nor Maintainer merges them. When the chain, CI and the release checks are clean, Maintainer always sets `ready-for-human` on the release PR (removing every other `ready-for-*` label) and informs the owner. A release PR never gets `ready-for-qa`; QA may check it beforehand and must perform the test spec check before a major release (see QA). To hold a release PR back, Maintainer removes its label (see Labels and handover). Repos still below 1.0.0 follow this rule from their 1.0.0 release on.
 
 ## Maintainer
 
@@ -171,7 +177,7 @@ Applies only to repos explicitly classified as websites without a Nix environmen
 - Does not block a documentation-only PR on tests unrelated to the changed documentation. Relevant link checks and documentation lint stay required.
 - **The only role that merges:** all PRs (release PRs: see Releases), squash, after green CI and review. Closes the linked issues.
 - Squash-merge titles are Conventional Commits: a change that must ship needs `fix:` or `feat:`. With `release.py`, `chore:`/`docs:`/`ci:` do not release; a repo whose release tool also counts other types on a release path says so in `AGENTS.md` ("Versions and releases").
-- **Stacked PRs:** before squash-merging the lower PR of a stack, retarget the PRs above it onto `main`. Handing them back still follows the ticket's ownership.
+- **Existing stacked PRs:** new PRs are not stacked (see Work order). Before squash-merging the lower PR of an existing stack, retarget the PRs above it onto the repo's actual target branch. Handing them back still follows the ticket's ownership.
 - **Follow-up points:** every non-blocking follow-up point from a review becomes its own issue with `needs-triage`, linked in the PR (review comment or description). A point left only in a PR comment counts as lost. The closing round of the day goes through these issues.
 - Dependabot PRs keep their title and prefix from `.github/dependabot.yml`; never turn an update into `feat!:`.
 
@@ -182,3 +188,4 @@ Applies only to repos explicitly classified as websites without a Nix environmen
 - No duplicate release PRs.
 - No open PRs or issues blocking the release.
 - Dependabot PRs are held until the release is out.
+- Before a major release, QA verifies that every test case in the repo's test spec has a corresponding test and that all of these tests passed.
